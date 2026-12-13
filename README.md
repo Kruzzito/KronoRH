@@ -1,5 +1,5 @@
 # KronoRH — Credencialización QR, Asistencia y Horas Extra
-**Ver demo https://cdnjs.com/libraries/qrcodejs)](https://kruzzito.github.io/KronoRH**
+**Ver demo https://kruzzito.github.io/KronoRH**
 
 Aplicación web *frontend* desarrollada en **HTML5, CSS3 y JavaScript (Vanilla JS)** para la gestión de credenciales con código QR, registro de asistencia mediante cámara o respaldo manual, control de puntualidad/retardos, aprobación de horas extra, estadísticas por colaborador y exportación de reportes en CSV.
 
