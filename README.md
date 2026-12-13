@@ -3,7 +3,7 @@
 
 Aplicación web *frontend* desarrollada en **HTML5, CSS3 y JavaScript (Vanilla JS)** para la gestión de credenciales con código QR, registro de asistencia mediante cámara o respaldo manual, control de puntualidad/retardos, aprobación de horas extra, estadísticas por colaborador y exportación de reportes en CSV.
 
-##✨ Características principales
+## ✨ Características principales
 
 - **Estadísticas y Resumen (Dashboard):**
   - Indicadores clave (KPIs) de plantilla activa, puntualidad global, retardos acumulados y horas extra aprobadas/pendientes.
@@ -32,7 +32,7 @@ Aplicación web *frontend* desarrollada en **HTML5, CSS3 y JavaScript (Vanilla J
 - **[QRCode.js](https://cdnjs.com/libraries/qrcodejs)** (vía CDN) para generar los códigos QR en las credenciales.
 - **[html5-qrcode](https://github.com/mebjas/html5-qrcode)** (`2.3.8` vía CDN) para el escaneo QR con cámara.
 
-##📁 Estructura del proyecto
+## 📁 Estructura del proyecto
 
 ```text
 .
