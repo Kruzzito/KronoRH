@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KronoRH | Credencialización QR, Asistencia y Horas Extra</title>
+
+  <!-- Hoja de estilos principal -->
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/checador.css" />
+  <link rel="stylesheet" href="styles/credenciales.css" />
+  <link rel="stylesheet" href="styles/dashboard.css" />
+
+  <!-- Librería ligera para generar códigos QR en el reverso de las credenciales -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Librería para escanear códigos QR desde la cámara del dispositivo -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+
+    <!-- =====================================================================
+         1. BARRA LATERAL DE NAVEGACIÓN (SIDEBAR)
+         ===================================================================== -->
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <div class="brand-logo">KR</div>
+        <div>
+          <h1>KronoRH</h1>
+          <span>Gestión de Talento & QR</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Navegación principal">
+        <button class="nav-btn active" data-view="dashboard">
+          📊 Estadísticas y Resumen
+        </button>
+        <button class="nav-btn" data-view="checador">
+          📷 Checador QR (Cámara)
+        </button>
+        <button class="nav-btn" data-view="asistencias">
+          ⏱️ Asistencias y Horas Extra
+        </button>
+        <button class="nav-btn" data-view="credenciales">
+          🪪 Credenciales y Personal
+        </button>
+      </nav>
+
+      <!-- Acciones rápidas de exportación y datos demo -->
+      <div class="sidebar-footer">
+        <button id="btnExportarCSV" class="btn-secondary full-width">
+          📥 Exportar Reporte (CSV)
+        </button>
+        <button id="btnResetDemo" class="btn-ghost full-width" title="Restaurar datos de ejemplo">
+          🔄 Restaurar Datos Demo
+        </button>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         2. CONTENIDO PRINCIPAL Y ENCABEZADO SUPERIOR (TOPBAR)
+         ===================================================================== -->
+    <main class="main-content">
+      <header class="topbar no-print">
+        <div>
+          <h2 id="viewTitle">Estadísticas y Resumen</h2>
+          <p id="viewSubtitle">Indicadores generales de puntualidad, asistencia y horas extra</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="reloj-vivo" id="relojTopbar">00:00:00</span>
+          <span class="topbar-badge">RR. HH. · Local</span>
+        </div>
+      </header>
+
+      <!-- ===================================================================
+           MÓDULO 1: ESTADÍSTICAS GENERALES Y POR EMPLEADO (DASHBOARD)
+           =================================================================== -->
+      <section id="view-dashboard" class="view-section active no-print">
+        <!-- Tarjetas de KPIs Globales -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Plantilla Activa</span>
+            <strong class="kpi-value" id="kpiPersonal">0</strong>
+            <span class="kpi-trend positive">Credenciales vigentes</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Puntualidad Global</span>
+            <strong class="kpi-value positive" id="kpiPuntualidad">0%</strong>
+            <span class="kpi-trend">Entradas temprano / a tiempo</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Retardos Acumulados</span>
+            <strong class="kpi-value warning" id="kpiRetardos">0</strong>
+            <span class="kpi-trend">Fuera de tolerancia</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Horas Extra Aprobadas</span>
+            <strong class="kpi-value primary" id="kpiHorasExtra">0.0 h</strong>
+            <span class="kpi-trend" id="kpiHorasPendientes">0.0 h pendientes por revisar</span>
+          </div>
+        </div>
+
+        <!-- Gráficas Comparativas -->
+        <div class="charts-grid">
+          <div class="card">
+            <h3>Distribución de Puntualidad General</h3>
+            <div id="chartPuntualidad" class="bar-chart-container"></div>
+          </div>
+          <div class="card">
+            <h3>Horas Extra Aprobadas por Departamento</h3>
+            <div id="chartDepartamentos" class="bar-chart-container"></div>
+          </div>
+        </div>
+
+        <!-- Estadísticas Detalladas por Empleado -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <div class="card-header">
+            <div>
+              <h3>Estadísticas por Empleado</h3>
+              <p class="text-muted-sm">Selecciona un colaborador para consultar su desempeño individual</p>
+            </div>
+            <select id="selectStatsEmpleado" class="select-inline">
+              <option value="TODOS">-- Todos los empleados (Tabla comparativa) --</option>
+            </select>
+          </div>
+
+          <!-- Ficha individual (visible cuando se elige un empleado específico) -->
+          <div id="fichaIndividualEmpleado" class="employee-stats-box hidden">
+            <div class="emp-stats-header">
+              <div id="statEmpFoto" class="emp-avatar-sm">👤</div>
+              <div>
+                <h4 id="statEmpNombre">Nombre del Empleado</h4>
+                <span id="statEmpMeta" class="text-muted-sm">ID · Departamento</span>
+              </div>
+            </div>
+            <div class="mini-kpi-grid">
+              <div class="mini-kpi">
+                <span>Días Asistidos</span>
+                <strong id="statEmpDias">0</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>A Tiempo / Temprano</span>
+                <strong class="text-success" id="statEmpATiempo">0</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>Retardos</span>
+                <strong class="text-warning" id="statEmpRetardos">0</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>H. Extra Aprobadas</span>
+                <strong class="text-primary" id="statEmpExtraAprobada">0.0 h</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>H. Extra Pendientes</span>
+                <strong id="statEmpExtraPendiente">0.0 h</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla resumen por colaborador -->
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Colaborador</th>
+                  <th>Departamento</th>
+                  <th>Asistencias</th>
+                  <th>Puntuales</th>
+                  <th>Retardos</th>
+                  <th>H. Extra Aprobadas</th>
+                  <th>H. Extra Pendientes</th>
+                </tr>
+              </thead>
+              <tbody id="tablaStatsEmpleadosBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           MÓDULO 2: CHECADOR QR CON CÁMARA Y RESPALDO MANUAL
+           =================================================================== -->
+      <section id="view-checador" class="view-section no-print">
+        <div class="split-grid">
+          <!-- Visor de Cámara para Escanear Credencial Física -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Escáner de Credencial Física</h3>
+              <span class="badge badge-info" id="badgeHorarioActivo">Horario: 09:00 - 18:00</span>
+            </div>
+            <p class="text-muted">
+              Coloca el código QR del reverso de tu credencial frente a la cámara para registrar tu entrada o salida automáticamente.
+            </p>
+
+            <!-- Contenedor del lector html5-qrcode -->
+            <div class="scanner-wrapper">
+              <div id="qr-reader"></div>
+              <div id="scannerPlaceholder" class="scanner-placeholder">
+                <span class="scanner-icon">📷</span>
+                <p>La cámara está en espera</p>
+                <small>Presiona "Activar Cámara" para comenzar a escanear</small>
+              </div>
+            </div>
+
+            <div class="scanner-controls">
+              <button type="button" id="btnIniciarCamara" class="btn-primary">
+                ▶️ Activar Cámara
+              </button>
+              <button type="button" id="btnDetenerCamara" class="btn-secondary hidden">
+                ⏹️ Detener Cámara
+              </button>
+            </div>
+
+            <!-- Respaldo Manual (por si el equipo no tiene cámara o en pruebas de escritorio) -->
+            <div class="manual-check-box">
+              <label for="selectCheckManual">⌨️ Registro Manual / Simulador de Escaneo</label>
+              <div class="inline-form">
+                <select id="selectCheckManual">
+                  <option value="">-- Seleccionar colaborador --</option>
+                </select>
+                <button type="button" id="btnCheckManual" class="btn-secondary">
+                  Registrar Checada
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resultado de la Última Lectura y Actividad del Día -->
+          <div class="card">
+            <h3>Resultado del Último Registro</h3>
+
+            <!-- Tarjeta de confirmación visual tras escanear -->
+            <div id="resultadoChecada" class="scan-result-card empty">
+              <div class="scan-status-icon">🪪</div>
+              <h4>Esperando lectura de credencial...</h4>
+              <p>Al escanear un gafete aparecerá aquí la hora exacta, si llegó temprano o tarde y si generó tiempo extra.</p>
+            </div>
+
+            <hr class="divider" />
+
+            <!-- Últimos movimientos registrados hoy -->
+            <div class="card-header">
+              <h4>Checadas Recientes de Hoy</h4>
+              <button class="btn-link" onclick="cambiarVista('asistencias')">Gestionar horas extra →</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Colaborador</th>
+                    <th>Entrada</th>
+                    <th>Salida</th>
+                    <th>Estatus</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaChecadasHoyBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           MÓDULO 3: CONTROL DE ASISTENCIA Y AUTORIZACIÓN DE HORAS EXTRA
+           =================================================================== -->
+      <section id="view-asistencias" class="view-section no-print">
+        <!-- Barra de Configuración de Jornada y Tolerancia -->
+        <div class="card schedule-config-card" style="margin-bottom: 1.5rem;">
+          <div class="card-header">
+            <div>
+              <h3>Reglas de Horario Laboral</h3>
+              <p class="text-muted-sm">Define la hora oficial de entrada, tolerancia y salida para calcular retardos y tiempo extra</p>
+            </div>
+          </div>
+          <form id="formConfigHorario" class="schedule-form">
+            <div class="form-group">
+              <label for="cfgEntrada">Hora de Entrada</label>
+              <input type="time" id="cfgEntrada" value="09:00" required />
+            </div>
+            <div class="form-group">
+              <label for="cfgTolerancia">Tolerancia (min)</label>
+              <input type="number" id="cfgTolerancia" min="0" max="60" value="10" required />
+            </div>
+            <div class="form-group">
+              <label for="cfgSalida">Hora de Salida</label>
+              <input type="time" id="cfgSalida" value="18:00" required />
+            </div>
+            <div class="form-group">
+              <label for="cfgMinExtra">Mínimo para H. Extra (min)</label>
+              <input type="number" id="cfgMinExtra" min="1" max="120" value="15" required />
+            </div>
+            <button type="submit" class="btn-primary">Guardar Horario</button>
+          </form>
+        </div>
+
+        <!-- Tabla de Asistencias y Decisión de Horas Extra del Patrón -->
+        <div class="card">
+          <div class="filters-bar four-cols">
+            <input type="text" id="filtroAsistenciaTexto" placeholder="🔍 Buscar empleado o ID..." />
+            <input type="date" id="filtroAsistenciaFecha" />
+            <select id="filtroPuntualidad">
+              <option value="Todos">Toda puntualidad</option>
+              <option value="Temprano / A tiempo">Temprano / A tiempo</option>
+              <option value="Tarde">Llegó tarde (Retardo)</option>
+            </select>
+            <select id="filtroEstadoExtra">
+              <option value="Todos">Todas las horas extra</option>
+              <option value="Pendiente">⏳ Pendiente de aprobar</option>
+              <option value="Aprobada">✅ Hora extra aprobada</option>
+              <option value="Rechazada">❌ No aprobada</option>
+              <option value="Sin extra">Sin tiempo extra</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Colaborador</th>
+                  <th>Entrada</th>
+                  <th>Puntualidad</th>
+                  <th>Salida</th>
+                  <th>Tiempo Excedente</th>
+                  <th>Decisión del Patrón (Horas Extra)</th>
+                </tr>
+              </thead>
+              <tbody id="tablaAsistenciasBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           MÓDULO 4: CREDENCIALIZACIÓN QR Y DIRECTORIO DE EMPLEADOS
+           =================================================================== -->
+      <section id="view-credenciales" class="view-section">
+        <div class="split-grid">
+          <!-- Formulario de Registro / Edición de Empleado -->
+          <div class="card no-print">
+            <h3>Alta de Empleado y Generación de Credencial</h3>
+            <form id="formCredencial" class="form-stack">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="credId">No. Empleado (ID) *</label>
+                  <input type="text" id="credId" placeholder="Ej. EMP-104" required />
+                </div>
+                <div class="form-group">
+                  <label for="credDepartamento">Departamento *</label>
+                  <select id="credDepartamento" required>
+                    <option value="">Seleccionar...</option>
+                    <option value="Recursos Humanos">Recursos Humanos</option>
+                    <option value="Tecnologías de la Información">Tecnologías de la Información</option>
+                    <option value="Operaciones y Logística">Operaciones y Logística</option>
+                    <option value="Administración y Finanzas">Administración y Finanzas</option>
+                    <option value="Atención al Cliente">Atención al Cliente</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="credNombre">Nombre Completo *</label>
+                <input type="text" id="credNombre" placeholder="Nombre y apellidos" required />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="credPuesto">Puesto / Cargo *</label>
+                  <input type="text" id="credPuesto" placeholder="Ej. Analista de Nómina" required />
+                </div>
+                <div class="form-group">
+                  <label for="credSede">Sede / Sucursal *</label>
+                  <input type="text" id="credSede" placeholder="Ej. Oficinas Centrales" required />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="credEmail">Correo Corporativo *</label>
+                  <input type="email" id="credEmail" placeholder="nombre@empresa.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="credFoto">Fotografía (Opcional)</label>
+                  <input type="file" id="credFoto" accept="image/*" />
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">Guardar y Generar Credencial QR</button>
+            </form>
+          </div>
+
+          <!-- Vista Previa e Impresión de Credencial (Anverso y Reverso con QR) -->
+          <div class="card credential-preview-box">
+            <div class="card-header no-print">
+              <h3>Vista Previa del Gafete</h3>
+              <button type="button" id="btnImprimirCredencial" class="btn-secondary">
+                🖨️ Imprimir Credencial
+              </button>
+            </div>
+
+            <div id="printableArea" class="credential-cards-wrapper">
+              <!-- Anverso del Gafete -->
+              <div class="id-card front">
+                <div class="id-header">
+                  <span class="id-org">KronoRH</span>
+                  <span class="id-tag">CREDENCIAL OFICIAL</span>
+                </div>
+                <div class="id-photo" id="prevFoto">
+                  <span>👤</span>
+                </div>
+                <div class="id-details">
+                  <h4 id="prevNombre">Nombre del Colaborador</h4>
+                  <p class="id-role" id="prevPuesto">Puesto / Cargo</p>
+                  <span class="id-code" id="prevId">ID: EMP-000</span>
+                </div>
+                <div class="id-footer">
+                  <span id="prevDepartamento">Departamento</span>
+                </div>
+              </div>
+
+              <!-- Reverso del Gafete con Código QR Único -->
+              <div class="id-card back">
+                <div class="id-back-top">
+                  <h5>CONTROL DE ASISTENCIA QR</h5>
+                  <div id="qrcode" class="qr-box"></div>
+                  <p class="qr-hint">Escanea este código en el checador al entrar y salir</p>
+                </div>
+                <div class="id-back-info">
+                  <p><strong>Sede:</strong> <span id="prevSede">Oficinas Centrales</span></p>
+                  <p><strong>Correo:</strong> <span id="prevEmail">correo@empresa.com</span></p>
+                  <p class="id-disclaimer">
+                    Credencial personal e intransferible. En caso de extravío reportar al departamento de Recursos Humanos.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Directorio de Personal Registrado -->
+        <div class="card no-print" style="margin-top: 1.5rem;">
+          <h3>Directorio de Personal Credencializado</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Puesto</th>
+                  <th>Departamento</th>
+                  <th>Sede</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tablaPersonalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       3. NOTIFICACIÓN FLOTANTE (TOAST)
+       ======================================================================= -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <!-- Lógica de la aplicación -->
+  <script src="app/core.js"></script>
+  <script src="app/credenciales.js"></script>
+  <script src="app/checador.js"></script>
+  <script src="app/asistencias.js"></script>
+  <script src="app/main.js"></script>
+</body>
+</html>
