@@ -53,6 +53,15 @@ const SEED_PERSONAL = [
     sede: "Oficinas Centrales",
     email: "r.gomez@kronorh-demo.com",
     foto: ""
+  },
+  {
+    id: "EMP-105",
+    nombre: "Nohemí García Pérez",
+    puesto: "Promotora",
+    departamento: "Marketing digital",
+    sede: "Corporativo",
+    email: "n.garcia@kronorh-demo.com",
+    foto: ""
   }
 ];
 
